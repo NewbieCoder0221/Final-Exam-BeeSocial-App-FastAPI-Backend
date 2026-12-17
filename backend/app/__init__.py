@@ -1,0 +1,1 @@
+"""BEESocial backend (FastAPI)."""

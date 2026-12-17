@@ -1,15 +1,20 @@
 /* settings.js
    Lets the user edit their profile, change their password, or delete their account. */
 
-const currentUser = requireLogin();
+let currentUser = null;
 
-if (currentUser !== null) {
-  fillProfileForm();
+startSettings();
+
+async function startSettings() {
+  currentUser = await requireLogin();
+  if (currentUser !== null) {
+    fillProfileForm();
+  }
 }
 
 // Put the saved profile values into the form and build the color options.
 function fillProfileForm() {
-  document.getElementById("displayName").value = currentUser.displayName;
+  document.getElementById("displayName").value = currentUser.display_name;
   document.getElementById("bio").value = currentUser.bio;
 
   const select = document.getElementById("avatarColor");
@@ -25,7 +30,7 @@ function fillProfileForm() {
 }
 
 // EDIT PROFILE
-document.getElementById("profileForm").addEventListener("submit", function (event) {
+document.getElementById("profileForm").addEventListener("submit", async function (event) {
   event.preventDefault();
 
   const displayName = document.getElementById("displayName").value.trim();
@@ -42,12 +47,15 @@ document.getElementById("profileForm").addEventListener("submit", function (even
     return;
   }
 
-  currentUser.displayName = displayName;
-  currentUser.bio = bio;
-  currentUser.color = color;
-  updateUser(currentUser);
-
-  showMessage("profileMessage", "Profile saved.", "success");
+  try {
+    currentUser = await apiRequest("PATCH", "/users/me", {
+      json: { display_name: displayName, bio: bio, color: color }
+    });
+    currentUserCache = currentUser;
+    showMessage("profileMessage", "Profile saved.", "success");
+  } catch (error) {
+    showMessage("profileMessage", error.message, "error");
+  }
 });
 
 // CHANGE PASSWORD
@@ -57,13 +65,6 @@ document.getElementById("passwordForm").addEventListener("submit", async functio
   const currentPassword = document.getElementById("currentPassword").value;
   const newPassword = document.getElementById("newPassword").value;
   const confirmNewPassword = document.getElementById("confirmNewPassword").value;
-
-  // First check that the old password is right.
-  const oldHash = await hashPassword(currentPassword, currentUser.salt);
-  if (oldHash !== currentUser.passwordHash) {
-    showMessage("passwordMessage", "Your current password is wrong.", "error");
-    return;
-  }
 
   if (newPassword.length < 8 || /[0-9]/.test(newPassword) === false || /[a-zA-Z]/.test(newPassword) === false) {
     showMessage("passwordMessage", "New password must be at least 8 characters with letters and numbers.", "error");
@@ -75,89 +76,54 @@ document.getElementById("passwordForm").addEventListener("submit", async functio
     return;
   }
 
-  // A new salt is created every time the password changes.
-  currentUser.salt = generateSalt();
-  currentUser.passwordHash = await hashPassword(newPassword, currentUser.salt);
-  updateUser(currentUser);
-
-  document.getElementById("passwordForm").reset();
-  showMessage("passwordMessage", "Password changed.", "success");
+  try {
+    // The server checks the old password. Changing it logs out every older session,
+    // so the server sends back a fresh token for this one.
+    const data = await apiRequest("POST", "/users/me/password", {
+      json: { current_password: currentPassword, new_password: newPassword }
+    });
+    startSession(data.access_token);
+    document.getElementById("passwordForm").reset();
+    showMessage("passwordMessage", "Password changed. Other devices were logged out.", "success");
+  } catch (error) {
+    showMessage("passwordMessage", error.message, "error");
+  }
 });
 
 // DOWNLOAD MY DATA
-// Creates a JSON file with the user's own information. The password is not included.
-document.getElementById("exportBtn").onclick = function () {
-  const username = currentUser.username;
-  const posts = getPosts();
-  const myBuzzes = [];
-  const myReplies = [];
+// The server builds a JSON copy of the user's own information. The password is not included.
+document.getElementById("exportBtn").onclick = async function () {
+  try {
+    const data = await apiRequest("GET", "/users/me/export");
 
-  for (let i = 0; i < posts.length; i++) {
-    if (posts[i].author === username) {
-      myBuzzes.push(posts[i]);
-    }
-    const replies = posts[i].replies || [];
-    for (let j = 0; j < replies.length; j++) {
-      if (replies[j].author === username) {
-        myReplies.push({ buzzId: posts[i].id, reply: replies[j] });
-      }
-    }
+    // A Blob is a file made in memory. We make a hidden link to it and click it.
+    const file = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = "beesocial-data-" + currentUser.username + ".json";
+    link.click();
+    URL.revokeObjectURL(link.href);
+
+    showMessage("exportMessage", "Your data file was downloaded.", "success");
+  } catch (error) {
+    showMessage("exportMessage", error.message, "error");
   }
-
-  const data = {
-    exportedOn: new Date().toISOString(),
-    profile: {
-      username: currentUser.username,
-      displayName: currentUser.displayName,
-      bio: currentUser.bio,
-      color: currentUser.color,
-      joined: currentUser.joined
-    },
-    buzzes: myBuzzes,
-    replies: myReplies
-  };
-
-  // A Blob is a file made in memory. We make a hidden link to it and click it.
-  const file = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(file);
-  link.download = "beesocial-data-" + username + ".json";
-  link.click();
-  URL.revokeObjectURL(link.href);
-
-  showMessage("exportMessage", "Your data file was downloaded.", "success");
 };
 
 // DELETE ACCOUNT
-// This removes the user, their buzzes, their replies, and their honey on other buzzes.
-document.getElementById("deleteBtn").onclick = function () {
+// The server removes the user, their buzzes, their replies, and their honey on other buzzes.
+document.getElementById("deleteBtn").onclick = async function () {
   const sure = confirm("This will delete your account, your buzzes, and your replies. This cannot be undone. Continue?");
   if (sure === false) {
     return;
   }
 
-  const username = currentUser.username;
-  const posts = getPosts();
-  const remaining = [];
-
-  for (let i = 0; i < posts.length; i++) {
-    if (posts[i].author === username) {
-      continue;
-    }
-    posts[i].likes = posts[i].likes.filter(function (name) {
-      return name !== username;
-    });
-    posts[i].replies = (posts[i].replies || []).filter(function (reply) {
-      return reply.author !== username;
-    });
-    remaining.push(posts[i]);
+  try {
+    await apiRequest("DELETE", "/users/me");
+  } catch (error) {
+    showApiError(error);
+    return;
   }
-  savePosts(remaining);
-
-  const users = getUsers().filter(function (user) {
-    return user.username !== username;
-  });
-  saveUsers(users);
 
   endSession();
   window.location.href = root + "index.html";

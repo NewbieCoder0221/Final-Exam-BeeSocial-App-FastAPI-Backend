@@ -1,5 +1,6 @@
 /* signup.js
-   Handles the signup form and checks every input before saving. */
+   Handles the signup form. We check the input here so the user gets quick feedback,
+   and the server checks it again because a browser check can be skipped. */
 
 redirectIfLoggedIn();
 
@@ -29,11 +30,6 @@ signupForm.addEventListener("submit", async function (event) {
     return;
   }
 
-  if (findUser(username) !== null || STARTER_USERS.includes(username)) {
-    showMessage("message", "That username is already taken.", "error");
-    return;
-  }
-
   if (password.length < 8 || /[0-9]/.test(password) === false || /[a-zA-Z]/.test(password) === false) {
     showMessage("message", "Password must be at least 8 characters with letters and numbers.", "error");
     return;
@@ -50,25 +46,23 @@ signupForm.addEventListener("submit", async function (event) {
   }
 
   // CREATE THE ACCOUNT
-  // We save the salt and the hash. The real password is never saved.
-  const salt = generateSalt();
-  const passwordHash = await hashPassword(password, salt);
-  const randomColor = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)].value;
-
-  const newUser = {
-    username: username,
-    displayName: displayName,
-    bio: "",
-    color: randomColor,
-    salt: salt,
-    passwordHash: passwordHash,
-    joined: Date.now()
-  };
-
-  const users = getUsers();
-  users.push(newUser);
-  saveUsers(users);
-
-  startSession(username);
-  window.location.href = "feed.html";
+  // The server hashes the password. It also rejects a username that is already taken.
+  const button = signupForm.querySelector("button[type=submit]");
+  button.disabled = true;
+  try {
+    await apiRequest("POST", "/auth/signup", {
+      json: { username: username, display_name: displayName, password: password },
+      noRedirect: true
+    });
+    // Log in right away so the new user lands on the feed.
+    const data = await apiRequest("POST", "/auth/login", {
+      form: { username: username, password: password },
+      noRedirect: true
+    });
+    startSession(data.access_token);
+    window.location.href = "feed.html";
+  } catch (error) {
+    showMessage("message", error.message, "error");
+    button.disabled = false;
+  }
 });

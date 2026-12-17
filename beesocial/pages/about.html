@@ -25,14 +25,14 @@
     <div class="card" id="mission">
       <h2>Our mission</h2>
       <p>AI is becoming part of almost everything we do online. Many apps quietly collect what we write and who we talk to. We believe people deserve a place to connect and share ideas without being watched.</p>
-      <p>Bees work together in a hive but every bee keeps her own honey. BEESocial is a lightweight prototype that shows what a privacy focused social platform can feel like. It has a real app experience, but it keeps your data on your own device.</p>
+      <p>Bees work together in a hive but every bee keeps her own honey. BEESocial is a lightweight prototype that shows what a privacy focused social platform can feel like. It has a real app experience, and it collects only what it needs to run.</p>
     </div>
 
     <div class="card" id="values">
       <h2>Our values</h2>
       <ul>
         <li><strong>Privacy first.</strong> We collect as little data as possible. No email, no phone number, and no tracking.</li>
-        <li><strong>Security.</strong> Passwords are salted and hashed. The login form limits repeated wrong tries.</li>
+        <li><strong>Security.</strong> Passwords are hashed with bcrypt. Logins use signed tokens, and the server limits repeated wrong tries.</li>
         <li><strong>Freedom of expression.</strong> You can buzz with your name or without it.</li>
         <li><strong>Control.</strong> You can edit your profile or delete everything at any time.</li>
       </ul>
@@ -40,26 +40,25 @@
 
     <div class="card" id="built">
       <h2>How it was built</h2>
-      <p>BEESocial is a multi page static website made with only HTML, CSS, and vanilla JavaScript. It has no backend, no database, and no API. All data is saved in the browser using web storage.</p>
-      <p>This project was made as a midterm activity for a web development course. It is a prototype and not a replacement for a real, audited platform.</p>
+      <p>The pages are made with only HTML, CSS, and vanilla JavaScript. Behind them is a FastAPI server with a SQLite database. The server handles authentication (who you are), authorization (what you may do), and keeps the data. Its API documentation is at <a href="/api/docs">/api/docs</a>.</p>
+      <p>This project was made as a midterm activity for a web development course. It is a student project and not a replacement for a real, audited platform.</p>
       <a class="btn" href="signup.html">Join the hive</a>
     </div>
 
     <div class="card" id="new">
-      <h2>What is new in version 2.0</h2>
+      <h2>What is new in version 3.0</h2>
       <ul>
-        <li><strong>Replies.</strong> Answer any buzz, with your name or anonymously.</li>
-        <li><strong>Night mode.</strong> Switch to a dark hive from the menu. The choice is remembered.</li>
-        <li><strong>Sorting.</strong> Show the newest buzzes or the ones with the most honey.</li>
-        <li><strong>Data download.</strong> Save a copy of your own data from the settings page.</li>
-        <li><strong>Show password.</strong> Check what you typed before you log in.</li>
-        <li><strong>A fresh start.</strong> Version 2.0 keeps its own storage, so older prototype data never mixes in.</li>
+        <li><strong>A real backend.</strong> Accounts and buzzes now live in a database on the server, so they follow you to any device.</li>
+        <li><strong>Authentication.</strong> Log in once and the server gives your browser a signed token that expires.</li>
+        <li><strong>Authorization.</strong> The server decides who may delete a buzz or a reply. Hiding a button is not the only protection.</li>
+        <li><strong>Hidden authors.</strong> For an anonymous buzz the server never sends the name to anyone.</li>
+        <li><strong>Documentation.</strong> Every API route is described and can be tried at /api/docs.</li>
       </ul>
     </div>
   </main>
 
   <footer class="footer">
-    <p>BEESocial version 2.0 is a student project. No trackers, no cookies, and no servers. Made with honey and code.</p>
+    <p>BEESocial version 3.0 is a student project. No trackers and no cookies. Made with honey and code.</p>
   </footer>
 
   <script src="../src/js/main.js"></script>

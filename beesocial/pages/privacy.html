@@ -17,7 +17,7 @@
 
     <div class="card">
       <h2>What we store</h2>
-      <p>Everything is saved in your browser. Nothing leaves your device.</p>
+      <p>Your account and your buzzes are saved by the BEESocial server. Only your login token and your theme choice stay in your browser.</p>
       <table>
         <tr>
           <th>Data</th>
@@ -26,38 +26,44 @@
         </tr>
         <tr>
           <td>Username, display name, bio, avatar color</td>
-          <td>Local storage</td>
+          <td>Server database</td>
           <td>You can edit or delete these anytime.</td>
         </tr>
         <tr>
           <td>Password</td>
-          <td>Local storage</td>
-          <td>Saved only as a salted SHA-256 hash.</td>
+          <td>Server database</td>
+          <td>Saved only as a bcrypt hash. Nobody can read it, not even the admins.</td>
         </tr>
         <tr>
           <td>Buzzes, replies, and honey (likes)</td>
-          <td>Local storage</td>
+          <td>Server database</td>
           <td>Deleted when you delete the item or the account.</td>
+        </tr>
+        <tr>
+          <td>Who wrote an anonymous buzz</td>
+          <td>Server database</td>
+          <td>Kept so you can delete your own buzz. It is never sent to other users.</td>
+        </tr>
+        <tr>
+          <td>Login token</td>
+          <td>Session storage</td>
+          <td>Cleared when you close the tab. It also expires after 60 minutes.</td>
         </tr>
         <tr>
           <td>Day or night theme choice</td>
           <td>Local storage</td>
           <td>Remembers how you like the app to look.</td>
         </tr>
-        <tr>
-          <td>Login session</td>
-          <td>Session storage</td>
-          <td>Cleared when you close the tab.</td>
-        </tr>
       </table>
-      <p>Every saved item starts with the name beesocial. This keeps BEESocial data separate from older versions and from other apps in your browser.</p>
     </div>
 
     <div class="card">
       <h2>What we protect against</h2>
       <ul>
-        <li><strong>Password theft.</strong> We never save the real password. We save a hash made with a random salt.</li>
-        <li><strong>Password guessing.</strong> Five wrong tries lock the login form for 30 seconds.</li>
+        <li><strong>Password theft.</strong> We never save the real password. We save a bcrypt hash, which is slow to guess on purpose.</li>
+        <li><strong>Password guessing.</strong> Five wrong tries lock the login for 30 seconds. This is enforced by the server.</li>
+        <li><strong>Stolen sessions.</strong> Login tokens expire, and changing your password makes every older token stop working.</li>
+        <li><strong>Breaking the rules.</strong> The server checks who you are and what you may do on every request. You cannot delete another person's buzz by editing the page.</li>
         <li><strong>Script injection.</strong> All user text is cleaned before it is shown on the page.</li>
         <li><strong>Data ownership.</strong> You can download a copy of your data or delete it at any time.</li>
         <li><strong>Account guessing.</strong> Login errors do not say if the username or the password was wrong.</li>
@@ -67,18 +73,18 @@
 
     <div class="card">
       <h2>Honest limits</h2>
-      <p>This is a student prototype. Please keep these limits in mind.</p>
+      <p>This is a student project. Please keep these limits in mind.</p>
       <ul>
-        <li>Browser storage is not encrypted. Anyone who can open your browser tools on this device can read it.</li>
-        <li>Data does not sync between devices or browsers because there is no server.</li>
-        <li>SHA-256 with a salt is better than plain text but real platforms use slower methods made for passwords.</li>
-        <li>Clearing your browser data will erase your account.</li>
+        <li>Moderators with the admin role can remove buzzes, replies, and accounts.</li>
+        <li>The database is not encrypted. Whoever runs the server can read buzzes. Anonymous buzzes are hidden from other users, not from the server owner.</li>
+        <li>The server needs HTTPS before real people use it. Without HTTPS, passwords travel unprotected over the network.</li>
+        <li>The login lock lives in the server's memory, so a restart clears it.</li>
       </ul>
     </div>
   </main>
 
   <footer class="footer">
-    <p>BEESocial version 2.0 is a student project. No trackers, no cookies, and no servers. Made with honey and code.</p>
+    <p>BEESocial version 3.0 is a student project. No trackers and no cookies. Made with honey and code.</p>
   </footer>
 
   <script src="../src/js/main.js"></script>
