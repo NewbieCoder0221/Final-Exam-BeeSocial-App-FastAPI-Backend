@@ -1,9 +1,9 @@
-# BEESocial 3.0, a Bee Themed Private Social Media App
+# BEESocial 2.0, a Bee Themed Private Social Media App
 
 BEESocial is a social media app where posts are called **buzzes**, likes are **honey**, and users can buzz with their name or anonymously.
 
-- **Midterm (version 2.0):** a static frontend (HTML, CSS, vanilla JavaScript) that saved everything in the browser.
-- **Final (version 3.0):** the same frontend, now connected to a **FastAPI backend** with a database, **authentication**, **authorization**, and **API documentation**.
+- **Midterm (version 1.0):** a static frontend (HTML, CSS, vanilla JavaScript) that saved everything in the browser.
+- **Final (version 2.0):** the same frontend, now connected to a **FastAPI backend** with a database, **authentication**, **authorization**, and **API documentation**.
 
 ---
 
